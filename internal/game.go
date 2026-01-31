@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"math"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -14,7 +15,7 @@ const BallW = 2
 const BallH = 1
 const BallSpeed = 1
 const RestTime = 2
-const Difficulty = 50
+const Difficulty = 50 // 0 - 100
 
 type Pong struct {
 	paddle1  Rect
@@ -86,6 +87,8 @@ func (game *Pong) Init(engine *Engine) {
 	game.paddle2.Y = game.paddle1.Y
 
 	game.resetBall(engine)
+
+	game.aiTarget = game.ball.Y + BallH/2
 }
 
 func (game *Pong) Render(engine *Engine) {
@@ -121,10 +124,12 @@ func (game *Pong) Render(engine *Engine) {
 		game.aiTarget = game.ball.Y
 	}
 
-	if game.aiTarget < game.paddle2.Y+PaddleH/2 {
-		game.paddle2.Y = max(0, game.paddle2.Y-PaddleSpeed)
-	} else if game.aiTarget > game.paddle2.Y+PaddleH/2 {
-		game.paddle2.Y = min(engine.ScreenH()-PaddleH, game.paddle2.Y+PaddleSpeed)
+	if math.Abs(float64(game.aiTarget-game.paddle2.Y+PaddleH/2)) > PaddleH {
+		if game.aiTarget < game.paddle2.Y+PaddleH/2 {
+			game.paddle2.Y = max(0, game.paddle2.Y-PaddleSpeed)
+		} else if game.aiTarget > game.paddle2.Y+PaddleH/2 {
+			game.paddle2.Y = min(engine.ScreenH()-PaddleH, game.paddle2.Y+PaddleSpeed)
+		}
 	}
 
 	engine.DrawRect(game.paddle1)
