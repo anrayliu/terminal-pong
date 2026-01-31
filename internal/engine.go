@@ -2,10 +2,20 @@ package internal
 
 import (
 	"errors"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
 )
+
+type Engine struct {
+	screen tcell.Screen
+
+	currentStyle tcell.Style
+	styles       map[string]tcell.Style
+	hasKey       bool
+	key          tcell.Key
+}
 
 func NewEngine() *Engine {
 	s, err := tcell.NewScreen()
@@ -29,15 +39,6 @@ func NewEngine() *Engine {
 	e.UseStyle("default")
 
 	return &e
-}
-
-type Engine struct {
-	screen tcell.Screen
-
-	currentStyle tcell.Style
-	styles       map[string]tcell.Style
-	hasKey       bool
-	key          tcell.Key
 }
 
 func (e *Engine) GetKey() (tcell.Key, bool) {
@@ -87,21 +88,23 @@ func (e *Engine) Run(game Game) {
 	game.Init(e)
 
 	for {
-		event := <-e.screen.EventQ()
-
 		e.hasKey = false
 		e.key = tcell.KeyRune
 
-		switch event := event.(type) {
-		case *tcell.EventResize:
-			e.screen.Sync()
-		case *tcell.EventKey:
-			if event.Key() == tcell.KeyEscape || event.Key() == tcell.KeyCtrlC {
-				return
-			} else {
-				e.hasKey = true
-				e.key = event.Key()
+		select {
+		case event := <-e.screen.EventQ():
+			switch event := event.(type) {
+			case *tcell.EventResize:
+				e.screen.Sync()
+			case *tcell.EventKey:
+				if event.Key() == tcell.KeyEscape || event.Key() == tcell.KeyCtrlC {
+					return
+				} else {
+					e.hasKey = true
+					e.key = event.Key()
+				}
 			}
+		default:
 		}
 
 		e.screen.Fill(' ', e.styles["default"])
@@ -110,6 +113,7 @@ func (e *Engine) Run(game Game) {
 
 		e.screen.Show()
 
+		time.Sleep(33 * time.Millisecond)
 	}
 
 }
