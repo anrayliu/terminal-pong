@@ -22,7 +22,7 @@ func NewEngine() *Engine {
 		screen: s,
 		styles: make(map[string]tcell.Style),
 		hasKey: false,
-		key:    "",
+		key:    tcell.KeyRune,
 	}
 
 	e.SetStyle("default", tcell.StyleDefault.Background(color.Reset).Foreground(color.Reset))
@@ -37,10 +37,10 @@ type Engine struct {
 	currentStyle tcell.Style
 	styles       map[string]tcell.Style
 	hasKey       bool
-	key          string
+	key          tcell.Key
 }
 
-func (e *Engine) GetKey() (string, bool) {
+func (e *Engine) GetKey() (tcell.Key, bool) {
 	return e.key, e.hasKey
 }
 
@@ -90,7 +90,7 @@ func (e *Engine) Run(game Game) {
 		event := <-e.screen.EventQ()
 
 		e.hasKey = false
-		e.key = ""
+		e.key = tcell.KeyRune
 
 		switch event := event.(type) {
 		case *tcell.EventResize:
@@ -100,7 +100,7 @@ func (e *Engine) Run(game Game) {
 				return
 			} else {
 				e.hasKey = true
-				e.key = event.Str()
+				e.key = event.Key()
 			}
 		}
 
