@@ -8,12 +8,13 @@ import (
 )
 
 const PaddleW = 4
-const PaddleH = 6
+const PaddleH = 8
 const PaddleSpeed = 1
 const BallW = 2
 const BallH = 1
 const BallSpeed = 1
-const WaitTime = 2
+const RestTime = 2
+const Difficulty = 50
 
 type Pong struct {
 	paddle1  Rect
@@ -23,6 +24,7 @@ type Pong struct {
 	ballVelY int
 	timer    time.Time
 	waiting  bool
+	aiTarget int
 }
 
 func NewPongGame() *Pong {
@@ -96,7 +98,7 @@ func (game *Pong) Render(engine *Engine) {
 		}
 	}
 
-	if game.waiting && time.Now().Sub(game.timer) > WaitTime*time.Second {
+	if game.waiting && time.Now().Sub(game.timer) > RestTime*time.Second {
 		game.launchBall(engine)
 	}
 
@@ -115,9 +117,13 @@ func (game *Pong) Render(engine *Engine) {
 		game.ball.Y += game.ballVelY
 	}
 
-	if game.ball.Y < game.paddle2.Y+PaddleH/2 {
+	if RandRange(0, 99) < Difficulty {
+		game.aiTarget = game.ball.Y
+	}
+
+	if game.aiTarget < game.paddle2.Y+PaddleH/2 {
 		game.paddle2.Y = max(0, game.paddle2.Y-PaddleSpeed)
-	} else if game.ball.Y > game.paddle2.Y+PaddleH/2 {
+	} else if game.aiTarget > game.paddle2.Y+PaddleH/2 {
 		game.paddle2.Y = min(engine.ScreenH()-PaddleH, game.paddle2.Y+PaddleSpeed)
 	}
 
