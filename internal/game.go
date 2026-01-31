@@ -1,6 +1,8 @@
 package internal
 
 import (
+	"math/rand/v2"
+
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
 )
@@ -8,7 +10,8 @@ import (
 const PaddleW = 4
 const PaddleH = 6
 const PaddleSpeed = 1
-const BallSize = 2
+const BallW = 2
+const BallH = 1
 const BallSpeed = 1
 
 type Pong struct {
@@ -17,6 +20,8 @@ type Pong struct {
 	ball     Rect
 	ballVelX int
 	ballVelY int
+	p1Score  int
+	p2Score  int
 }
 
 func NewPongGame() *Pong {
@@ -36,12 +41,29 @@ func NewPongGame() *Pong {
 		ball: Rect{
 			X: 0,
 			Y: 0,
-			W: BallSize,
-			H: BallSize,
+			W: BallW,
+			H: BallH,
 		},
 		ballVelX: BallSpeed,
 		ballVelY: BallSpeed,
+		p1Score:  0,
+		p2Score:  0,
 	}
+}
+
+func (game *Pong) resetBall(engine *Engine) {
+	game.ball.X = engine.ScreenW()/2 - BallW/2
+	game.ball.Y = engine.ScreenH()/2 - BallH/2
+
+	game.ballVelX = BallSpeed
+	if randRange(0, 2) == 0 {
+		game.ballVelX *= -1
+	}
+	game.ballVelY = BallSpeed
+	if randRange(0, 2) == 0 {
+		game.ballVelY *= -1
+	}
+
 }
 
 func (game *Pong) Init(engine *Engine) {
@@ -54,8 +76,7 @@ func (game *Pong) Init(engine *Engine) {
 	game.paddle2.X = engine.ScreenW() - PaddleW
 	game.paddle2.Y = game.paddle1.Y
 
-	game.ball.X = engine.ScreenW()/2 - BallSize/2
-	game.ball.Y = engine.ScreenH()/2 - BallSize/2
+	game.resetBall(engine)
 }
 
 func (game *Pong) Render(engine *Engine) {
@@ -72,10 +93,16 @@ func (game *Pong) Render(engine *Engine) {
 	if Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
 		game.ballVelX *= -1
 		game.ball.X += game.ballVelX
+	} else if game.ball.X < 0 {
+		game.p2Score++
+		game.resetBall(engine)
+	} else if game.ball.X > engine.ScreenW()-BallW {
+		game.p1Score++
+		game.resetBall(engine)
 	}
 
 	game.ball.Y += game.ballVelY
-	if game.ball.Y < 0 || game.ball.Y > engine.ScreenH()-BallSize ||
+	if game.ball.Y < 0 || game.ball.Y > engine.ScreenH()-BallH ||
 		Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
 		game.ballVelY *= -1
 		game.ball.Y += game.ballVelY
@@ -90,4 +117,8 @@ func (game *Pong) Render(engine *Engine) {
 	engine.DrawRect(game.paddle1)
 	engine.DrawRect(game.paddle2)
 	engine.DrawRect(game.ball)
+}
+
+func randRange(min, max int) int {
+	return rand.IntN(max-min) + min
 }
