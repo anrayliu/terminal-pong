@@ -1,7 +1,6 @@
 package internal
 
 import (
-	"math/rand/v2"
 	"time"
 
 	"github.com/gdamore/tcell/v3"
@@ -64,11 +63,11 @@ func (game *Pong) resetBall(engine *Engine) {
 
 func (game *Pong) launchBall(engine *Engine) {
 	game.ballVelX = BallSpeed
-	if randRange(0, 2) == 0 {
+	if RandRange(0, 2) == 0 {
 		game.ballVelX *= -1
 	}
 	game.ballVelY = BallSpeed
-	if randRange(0, 2) == 0 {
+	if RandRange(0, 2) == 0 {
 		game.ballVelY *= -1
 	}
 	game.waiting = false
@@ -125,8 +124,4 @@ func (game *Pong) Render(engine *Engine) {
 	engine.DrawRect(game.paddle1)
 	engine.DrawRect(game.paddle2)
 	engine.DrawRect(game.ball)
-}
-
-func randRange(min, max int) int {
-	return rand.IntN(max-min) + min
 }
