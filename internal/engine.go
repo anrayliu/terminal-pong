@@ -1,0 +1,119 @@
+package internal
+
+import (
+	"errors"
+
+	"github.com/gdamore/tcell/v3"
+	"github.com/gdamore/tcell/v3/color"
+)
+
+func NewEngine() *Engine {
+	s, err := tcell.NewScreen()
+	if err != nil {
+		panic("failed to create screen")
+	}
+
+	err = s.Init()
+	if err != nil {
+		panic("failed to init screen")
+	}
+
+	e := Engine{
+		screen: s,
+		styles: make(map[string]tcell.Style),
+		hasKey: false,
+		key:    "",
+	}
+
+	e.SetStyle("default", tcell.StyleDefault.Background(color.Reset).Foreground(color.Reset))
+	e.UseStyle("default")
+
+	return &e
+}
+
+type Engine struct {
+	screen tcell.Screen
+
+	currentStyle tcell.Style
+	styles       map[string]tcell.Style
+	hasKey       bool
+	key          string
+}
+
+func (e *Engine) GetKey() (string, bool) {
+	return e.key, e.hasKey
+}
+
+func (e *Engine) ScreenW() int {
+	w, _ := e.screen.Size()
+	return w
+}
+
+func (e *Engine) ScreenH() int {
+	_, h := e.screen.Size()
+	return h
+}
+
+func (e *Engine) SetStyle(name string, s tcell.Style) {
+	e.styles[name] = s
+}
+
+func (e *Engine) UseStyle(name string) error {
+	_, ok := e.styles[name]
+	if !ok {
+		return errors.New("style does not exist")
+	}
+
+	e.currentStyle = e.styles[name]
+
+	return nil
+}
+
+func (e *Engine) DrawBox(x, y, w, h int) {
+	for row := y; row < y+h; row++ {
+		for col := x; col < x+w; col++ {
+			e.screen.Put(col, row, " ", e.currentStyle)
+		}
+	}
+}
+
+func (e *Engine) Run(init func(*Engine), callback func(*Engine)) {
+	defer e.cleanUp()
+
+	init(e)
+
+	for {
+		event := <-e.screen.EventQ()
+
+		e.hasKey = false
+		e.key = ""
+
+		switch event := event.(type) {
+		case *tcell.EventResize:
+			e.screen.Sync()
+		case *tcell.EventKey:
+			if event.Key() == tcell.KeyEscape || event.Key() == tcell.KeyCtrlC {
+				return
+			} else {
+				e.hasKey = true
+				e.key = event.Str()
+			}
+		}
+
+		e.screen.Fill(' ', e.styles["default"])
+
+		callback(e)
+
+		e.screen.Show()
+
+	}
+
+}
+
+func (e *Engine) cleanUp() {
+	maybePanic := recover()
+	e.screen.Fini()
+	if maybePanic != nil {
+		panic(maybePanic)
+	}
+}
