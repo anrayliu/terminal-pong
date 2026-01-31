@@ -15,6 +15,7 @@ type Engine struct {
 	styles       map[string]tcell.Style
 	hasKey       bool
 	key          tcell.Key
+	resize       bool
 }
 
 func NewEngine() *Engine {
@@ -90,11 +91,13 @@ func (e *Engine) Run(game Game) {
 	for {
 		e.hasKey = false
 		e.key = tcell.KeyRune
+		e.resize = false
 
 		select {
 		case event := <-e.screen.EventQ():
 			switch event := event.(type) {
 			case *tcell.EventResize:
+				e.resize = true
 				e.screen.Sync()
 			case *tcell.EventKey:
 				if event.Key() == tcell.KeyEscape || event.Key() == tcell.KeyCtrlC {

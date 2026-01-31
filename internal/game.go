@@ -145,6 +145,12 @@ func (game *Pong) handleMovement(engine *Engine) {
 	}
 }
 
+func (game *Pong) handleResize(engine *Engine) {
+	if engine.resize {
+		game.resetProps(engine)
+	}
+}
+
 func (game *Pong) resetProps(engine *Engine) {
 	game.resetBall(engine)
 	game.resetPaddles(engine)
@@ -166,6 +172,8 @@ func (game *Pong) Init(engine *Engine) {
 }
 
 func (game *Pong) Render(engine *Engine) {
+	game.handleResize(engine)
+
 	game.handleMovement(engine)
 
 	game.moveBall(engine)
