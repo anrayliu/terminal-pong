@@ -62,6 +62,14 @@ func (game *Pong) resetBall(engine *Engine) {
 
 	game.timer = time.Now()
 	game.waiting = true
+
+	game.aiTarget = game.ball.Y + BallH/2
+}
+
+func (game *Pong) resetPaddles(engine *Engine) {
+	game.paddle1.Y = engine.ScreenH()/2 - PaddleH/2
+	game.paddle2.X = engine.ScreenW() - PaddleW
+	game.paddle2.Y = game.paddle1.Y
 }
 
 func (game *Pong) launchBall(engine *Engine) {
@@ -76,63 +84,93 @@ func (game *Pong) launchBall(engine *Engine) {
 	game.waiting = false
 }
 
+func (game *Pong) moveAI(engine *Engine) {
+	if RandRange(0, 99) < Difficulty {
+		game.aiTarget = game.ball.Y
+	}
+
+	if math.Abs(float64(game.aiTarget-game.paddle2.Y+PaddleH/2)) < PaddleH {
+		return
+	}
+
+	if game.aiTarget < game.paddle2.Y+PaddleH/2 {
+		game.paddle2.Y = max(0, game.paddle2.Y-PaddleSpeed)
+	} else if game.aiTarget > game.paddle2.Y+PaddleH/2 {
+		game.paddle2.Y = min(engine.ScreenH()-PaddleH, game.paddle2.Y+PaddleSpeed)
+	}
+}
+
+func (game *Pong) moveBall(engine *Engine) {
+	if game.waiting {
+		if time.Now().Sub(game.timer) < RestTime*time.Second {
+			return
+		}
+
+		game.launchBall(engine)
+	}
+
+	game.ball.X += game.ballVelX
+
+	if Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
+		game.ballVelX *= -1
+		game.ball.X += game.ballVelX
+	} else if game.ball.X < 0 || game.ball.X > engine.ScreenW()-BallW {
+		game.resetProps(engine)
+		return
+	}
+
+	game.ball.Y += game.ballVelY
+
+	if game.ball.Y < 0 || game.ball.Y > engine.ScreenH()-BallH ||
+		Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
+		game.ballVelY *= -1
+		game.ball.Y += game.ballVelY
+	}
+}
+
+func (game *Pong) handleMovement(engine *Engine) {
+	if game.waiting {
+		return
+	}
+
+	key, hasKey := engine.GetKey()
+	if !hasKey {
+		return
+	}
+
+	if key == tcell.KeyDown {
+		game.paddle1.Y = min(engine.ScreenH()-PaddleH, game.paddle1.Y+PaddleSpeed)
+	} else if key == tcell.KeyUp {
+		game.paddle1.Y = max(0, game.paddle1.Y-PaddleSpeed)
+	}
+}
+
+func (game *Pong) resetProps(engine *Engine) {
+	game.resetBall(engine)
+	game.resetPaddles(engine)
+}
+
+func (game *Pong) draw(engine *Engine) {
+	engine.DrawRect(game.paddle1)
+	engine.DrawRect(game.paddle2)
+	engine.DrawRect(game.ball)
+}
+
 func (game *Pong) Init(engine *Engine) {
 	engine.SetStyle("default", tcell.StyleDefault.Background(color.Black).Foreground(color.Black))
 
 	engine.SetStyle("main", tcell.StyleDefault.Background(color.White))
 	engine.UseStyle("main")
 
-	game.paddle1.Y = engine.ScreenH()/2 - PaddleH/2
-	game.paddle2.X = engine.ScreenW() - PaddleW
-	game.paddle2.Y = game.paddle1.Y
-
-	game.resetBall(engine)
-
-	game.aiTarget = game.ball.Y + BallH/2
+	game.resetProps(engine)
 }
 
 func (game *Pong) Render(engine *Engine) {
-	key, hasKey := engine.GetKey()
-	if hasKey {
-		if key == tcell.KeyDown {
-			game.paddle1.Y = min(engine.ScreenH()-PaddleH, game.paddle1.Y+PaddleSpeed)
-		} else if key == tcell.KeyUp {
-			game.paddle1.Y = max(0, game.paddle1.Y-PaddleSpeed)
-		}
-	}
+	game.handleMovement(engine)
 
-	if game.waiting && time.Now().Sub(game.timer) > RestTime*time.Second {
-		game.launchBall(engine)
-	}
+	game.moveBall(engine)
 
-	game.ball.X += game.ballVelX
-	if Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
-		game.ballVelX *= -1
-		game.ball.X += game.ballVelX
-	} else if game.ball.X < 0 || game.ball.X > engine.ScreenW()-BallW {
-		game.resetBall(engine)
-	}
+	game.moveAI(engine)
 
-	game.ball.Y += game.ballVelY
-	if game.ball.Y < 0 || game.ball.Y > engine.ScreenH()-BallH ||
-		Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
-		game.ballVelY *= -1
-		game.ball.Y += game.ballVelY
-	}
-
-	if RandRange(0, 99) < Difficulty {
-		game.aiTarget = game.ball.Y
-	}
-
-	if math.Abs(float64(game.aiTarget-game.paddle2.Y+PaddleH/2)) > PaddleH {
-		if game.aiTarget < game.paddle2.Y+PaddleH/2 {
-			game.paddle2.Y = max(0, game.paddle2.Y-PaddleSpeed)
-		} else if game.aiTarget > game.paddle2.Y+PaddleH/2 {
-			game.paddle2.Y = min(engine.ScreenH()-PaddleH, game.paddle2.Y+PaddleSpeed)
-		}
-	}
-
-	engine.DrawRect(game.paddle1)
-	engine.DrawRect(game.paddle2)
-	engine.DrawRect(game.ball)
+	game.draw(engine)
 }
