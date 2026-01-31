@@ -77,10 +77,14 @@ func (e *Engine) DrawBox(x, y, w, h int) {
 	}
 }
 
-func (e *Engine) Run(init func(*Engine), callback func(*Engine)) {
+func (e *Engine) DrawRect(rect Rect) {
+	e.DrawBox(rect.X, rect.Y, rect.W, rect.H)
+}
+
+func (e *Engine) Run(game Game) {
 	defer e.cleanUp()
 
-	init(e)
+	game.Init(e)
 
 	for {
 		event := <-e.screen.EventQ()
@@ -102,7 +106,7 @@ func (e *Engine) Run(init func(*Engine), callback func(*Engine)) {
 
 		e.screen.Fill(' ', e.styles["default"])
 
-		callback(e)
+		game.Render(e)
 
 		e.screen.Show()
 
@@ -116,4 +120,9 @@ func (e *Engine) cleanUp() {
 	if maybePanic != nil {
 		panic(maybePanic)
 	}
+}
+
+type Game interface {
+	Init(*Engine)
+	Render(*Engine)
 }

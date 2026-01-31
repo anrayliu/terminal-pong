@@ -6,5 +6,5 @@ import (
 
 func main() {
 	engine := internal.NewEngine()
-	engine.Run(internal.Initgame, internal.RenderFrame)
+	engine.Run(&internal.Pong{})
 }
