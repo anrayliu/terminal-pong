@@ -2,6 +2,7 @@ package internal
 
 import (
 	"math/rand/v2"
+	"time"
 
 	"github.com/gdamore/tcell/v3"
 	"github.com/gdamore/tcell/v3/color"
@@ -13,6 +14,7 @@ const PaddleSpeed = 1
 const BallW = 2
 const BallH = 1
 const BallSpeed = 1
+const WaitTime = 2
 
 type Pong struct {
 	paddle1  Rect
@@ -20,8 +22,8 @@ type Pong struct {
 	ball     Rect
 	ballVelX int
 	ballVelY int
-	p1Score  int
-	p2Score  int
+	timer    time.Time
+	waiting  bool
 }
 
 func NewPongGame() *Pong {
@@ -46,8 +48,6 @@ func NewPongGame() *Pong {
 		},
 		ballVelX: BallSpeed,
 		ballVelY: BallSpeed,
-		p1Score:  0,
-		p2Score:  0,
 	}
 }
 
@@ -55,6 +55,14 @@ func (game *Pong) resetBall(engine *Engine) {
 	game.ball.X = engine.ScreenW()/2 - BallW/2
 	game.ball.Y = engine.ScreenH()/2 - BallH/2
 
+	game.ballVelX = 0
+	game.ballVelY = 0
+
+	game.timer = time.Now()
+	game.waiting = true
+}
+
+func (game *Pong) launchBall(engine *Engine) {
 	game.ballVelX = BallSpeed
 	if randRange(0, 2) == 0 {
 		game.ballVelX *= -1
@@ -63,7 +71,7 @@ func (game *Pong) resetBall(engine *Engine) {
 	if randRange(0, 2) == 0 {
 		game.ballVelY *= -1
 	}
-
+	game.waiting = false
 }
 
 func (game *Pong) Init(engine *Engine) {
@@ -89,15 +97,15 @@ func (game *Pong) Render(engine *Engine) {
 		}
 	}
 
+	if game.waiting && time.Now().Sub(game.timer) > WaitTime*time.Second {
+		game.launchBall(engine)
+	}
+
 	game.ball.X += game.ballVelX
 	if Colliding(game.ball, game.paddle1) || Colliding(game.ball, game.paddle2) {
 		game.ballVelX *= -1
 		game.ball.X += game.ballVelX
-	} else if game.ball.X < 0 {
-		game.p2Score++
-		game.resetBall(engine)
-	} else if game.ball.X > engine.ScreenW()-BallW {
-		game.p1Score++
+	} else if game.ball.X < 0 || game.ball.X > engine.ScreenW()-BallW {
 		game.resetBall(engine)
 	}
 
